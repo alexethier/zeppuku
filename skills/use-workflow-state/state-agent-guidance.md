@@ -142,7 +142,7 @@ This state means instrumented test execution completed for the current cycle.
 - Have a different external AI model re-run the test to perform an independent and unbiased verification. The AI model should run as a strict gatekeeper role
 - Transition directly to accepted/denied based on repeated test outcome.
 - It is imperative the other AI model posts any logs to ai-datastore. Example flow:
-  - Create log note: `./bin/mcp ai-datastore call create_note workflow_id="<workflow_id>" note_description="Independent model test logs" labels='["artifact:test_logs","phase:testing","source:independent_model"]' name="independent-model-logs" filename_hint="retest-log"`
+  - Create log note: `./bin/mcp ai-datastore call create_note workflow_id="<workflow_id>" note_description="Independent model test logs" labels='["artifact:test_logs","phase:testing","source:independent_model"]' name="independent-model-logs-retest"`
   - Write log text/files into the returned `abs_path`.
   - Final decision (required): create note with `name="independent-model-final-verdict"` and write `Result: PASS|FAIL. Ready: YES|NO. Rationale: <brief reason>` into its returned `abs_path`.
 

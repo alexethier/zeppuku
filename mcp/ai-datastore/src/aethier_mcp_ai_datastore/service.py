@@ -56,14 +56,14 @@ class DatastoreService:
         blurb: str,
         labels: list[str],
         name: str,
-        filename_hint: str | None = None,
+        extension: str | None = None,
         note_id: str | None = None,
     ) -> dict:
         wf = validators.validate_workflow_id(workflow_id)
         description = validators.validate_blurb(blurb)
         normalized_labels = validators.normalize_labels(labels)
         note_name = validators.validate_required_note_name(name)
-        normalized_filename_hint = validators.validate_optional_filename_hint(filename_hint)
+        normalized_extension = validators.validate_optional_extension(extension)
 
         await self._ensure_ready()
         id_source = "caller"
@@ -90,7 +90,7 @@ class DatastoreService:
             wf,
             nid,
             note_name,
-            normalized_filename_hint,
+            normalized_extension,
         )
         rel_path = await filesystem.write_note_content_at_path(target_rel_path, "")
         record, applied_labels = await repository.create_note_metadata(
@@ -109,7 +109,7 @@ class DatastoreService:
             "note_id": nid,
             "blurb": description,
             "name": note_name,
-            "filename_hint": normalized_filename_hint,
+            "extension": normalized_extension,
             "labels": applied_labels,
             "rel_path": rel_path,
             "abs_path": abs_path,

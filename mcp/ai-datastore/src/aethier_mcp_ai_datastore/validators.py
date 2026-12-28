@@ -9,6 +9,7 @@ LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 SLUG_SAFE_RE = re.compile(r"[^A-Za-z0-9]+")
 NOTE_NAME_CLEAN_RE = re.compile(r"[^A-Za-z0-9._ -]+")
 NOTE_NAME_WS_RE = re.compile(r"\s+")
+EXTENSION_RE = re.compile(r"^[A-Za-z0-9]{1,16}$")
 
 
 def validate_workflow_id(workflow_id: str) -> str:
@@ -57,19 +58,17 @@ def validate_required_note_name(name: str) -> str:
     return cleansed[:80].rstrip(" .-_")
 
 
-def validate_optional_filename_hint(filename_hint: str | None) -> str | None:
-    if filename_hint is None:
+def validate_optional_extension(extension: str | None) -> str | None:
+    if extension is None:
         return None
-    trimmed = filename_hint.strip()
+    trimmed = extension.strip().lstrip(".")
     if not trimmed:
-        raise ValueError("filename_hint must be non-empty when provided")
-    if len(trimmed) > 120:
-        raise ValueError("filename_hint must be <= 120 chars")
-    cleansed = NOTE_NAME_CLEAN_RE.sub(" ", trimmed)
-    cleansed = NOTE_NAME_WS_RE.sub(" ", cleansed).strip(" .-_")
-    if not cleansed:
-        raise ValueError("filename_hint must contain at least one letter or digit")
-    return cleansed[:40].rstrip(" .-_")
+        raise ValueError("extension must be non-empty when provided")
+    if not EXTENSION_RE.fullmatch(trimmed):
+        raise ValueError(
+            f"invalid extension {extension!r}: must be 1..16 letters or digits"
+        )
+    return trimmed.lower()
 
 
 def slugify_note_name(name: str) -> str:
@@ -77,13 +76,6 @@ def slugify_note_name(name: str) -> str:
     if not slug:
         raise ValueError("name must contain at least one letter or digit")
     return slug[:80]
-
-
-def slugify_filename_hint(filename_hint: str) -> str:
-    slug = SLUG_SAFE_RE.sub("-", filename_hint).strip("-").lower()
-    if not slug:
-        raise ValueError("filename_hint must contain at least one letter or digit")
-    return slug[:40]
 
 
 def normalize_labels(labels: list[str]) -> list[str]:

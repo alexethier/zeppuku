@@ -305,11 +305,15 @@ search_notes_by_workflow_id: 'search_notes_by_workflow_id(workflow_id, limit=200
   {"matches": [{"workflow_id": "...", "note_id": "...", "rel_path": "...", "labels": ["..."]}, ...]}
 
   '
-create_note: 'create_note(workflow_id, blurb, labels, name, filename_hint=None, note_id=None)
+create_note: 'create_note(workflow_id, blurb, labels, name, extension=None, note_id=None)
 
 
   Create one note. If `note_id` is omitted, the system assigns a workflow-scoped ID.
   Duplicate `(workflow_id, note_id)` values are rejected.
+
+  The file name is `<note_id>--<slug(name)>`. `extension` is optional and must be
+  1..16 letters or digits (a leading dot is accepted and removed). When set,
+  `.<extension>` is appended. When omitted, the file has no extension.
 
   `blurb` (max 300 chars) describes what the note is about — it is not the
   note content. Write full content to the returned `abs_path` via filesystem tools.

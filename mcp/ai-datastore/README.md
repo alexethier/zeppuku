@@ -19,9 +19,9 @@ automatically reconciled on the next read or search operation.
 
 `create_note` requires a short descriptive `name`. The server cleanses it
 (removes unsupported characters, normalizes whitespace, enforces max length),
-then filenames are generated as `<note_id>--<slug(name)>.md`.
-Optionally pass `filename_hint` to append a suffix:
-`<note_id>--<slug(name)>--<slug(filename_hint)>.md`.
+then filenames are generated as `<note_id>--<slug(name)>`.
+Optionally pass `extension` (letters and digits, with or without a leading dot)
+to append `.<extension>`. When `extension` is omitted, the file has no extension.
 
 On every `create_note`, the datastore injects canonical UTC system labels:
 - `create_date_utc:YYYY-MM-DD`
@@ -76,8 +76,8 @@ Return shape:
 ```json
 {
   "matches": [
-    {"workflow_id": "FLOW-1234", "note_id": "deploy-plan", "rel_path": "FLOW-1234/1--deploy-plan.md", "labels": ["backend", "release"]},
-    {"workflow_id": "FLOW-1234", "note_id": "rollback-checklist", "rel_path": "FLOW-1234/2--rollback-checklist.md", "labels": ["backend", "ops"]}
+    {"workflow_id": "FLOW-1234", "note_id": "deploy-plan", "rel_path": "FLOW-1234/1--deploy-plan", "labels": ["backend", "release"]},
+    {"workflow_id": "FLOW-1234", "note_id": "rollback-checklist", "rel_path": "FLOW-1234/2--rollback-checklist.json", "labels": ["backend", "ops"]}
   ]
 }
 ```

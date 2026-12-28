@@ -15,7 +15,7 @@ async def create_note(
     blurb: str,
     labels: list[str],
     name: str,
-    filename_hint: str | None = None,
+    extension: str | None = None,
     note_id: str | None = None,
 ) -> dict:
     """Create a note. `blurb` (max 300 chars) describes what the note is about — write full content to `abs_path`. Call usage('create_note') for details."""
@@ -24,7 +24,7 @@ async def create_note(
         blurb=blurb,
         labels=labels,
         name=name,
-        filename_hint=filename_hint,
+        extension=extension,
         note_id=note_id,
     )
 

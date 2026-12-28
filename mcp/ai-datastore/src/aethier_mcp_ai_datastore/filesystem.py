@@ -6,7 +6,7 @@ import json
 from aethier_mcp_core import host
 
 from .db import DATASTORE_ROOT
-from .validators import slugify_filename_hint, slugify_note_name
+from .validators import slugify_note_name
 
 _HOST_FS_SCRIPT = r"""
 import json
@@ -99,19 +99,18 @@ async def _host_fs_call(action: str, extra: dict | None = None) -> dict:
 
 
 async def write_note_content(workflow_id: str, note_id: str, content: str) -> str:
-    return await write_note_content_at_path(f"{workflow_id}/{note_id}.md", content)
+    return await write_note_content_at_path(f"{workflow_id}/{note_id}", content)
 
 
 def build_note_rel_path(
     workflow_id: str,
     note_id: str,
     name: str,
-    filename_hint: str | None = None,
+    extension: str | None = None,
 ) -> str:
     filename = f"{note_id}--{slugify_note_name(name)}"
-    if filename_hint is not None:
-        filename = f"{filename}--{slugify_filename_hint(filename_hint)}"
-    filename = f"{filename}.md"
+    if extension:
+        filename = f"{filename}.{extension}"
     return f"{workflow_id}/{filename}"
 
 

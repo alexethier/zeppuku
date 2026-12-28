@@ -1,5 +1,5 @@
 ---
-description: Never pipe long-running commands through tail; use nohup + log file + CronCreate polling
+description: Never pipe long-running commands through tail; run them in the background with a log file and a time limit, and never make the user wait
 alwaysApply: true
 ---
 
@@ -16,11 +16,30 @@ NEVER pipe long-running commands through `| tail -N`. That hides all output unti
 
 ## Correct pattern
 
-For any long-running command (tests, builds, remote scripts, provisioning):
+For any long-running command (tests, builds, remote scripts, provisioning), write the full output to a log file and put a time limit on it, so a hang ends as a failure instead of running forever:
 
-1. Launch with `nohup` writing full output to a log file:
 ```bash
-nohup some-long-command > /tmp/output.log 2>&1 &
+timeout <limit> some-long-command > /tmp/output.log 2>&1
+```
+
+Pick a limit about three times the usual run time; exit code 124 means it timed out. The log persists for inspection at any time.
+
+How to run it in the background depends on the tool you're running in.
+
+### Cursor
+
+`nohup` fails in Cursor ("can't detach from console") and there is no CronCreate.
+
+1. Start the command with the Shell tool and `block_until_ms: 0`, so it runs in the background.
+2. If the user is talking to you, end your turn or move on to other work; you are notified when the command finishes. Don't read the log in between unless the user asks, and don't start an agent just to watch it.
+3. If you are a background agent (started with the Task tool), wait for your own command with AwaitShell: ending your turn ends your task.
+4. When it finishes, read the log and report the result.
+
+### Claude Code
+
+1. Launch with `nohup`:
+```bash
+nohup timeout <limit> some-long-command > /tmp/output.log 2>&1 &
 ```
 
 2. Use CronCreate to poll the log file for progress/completion:
@@ -28,14 +47,13 @@ nohup some-long-command > /tmp/output.log 2>&1 &
 CronCreate(cron="* * * * *", prompt="check /tmp/output.log — tail, check exit code file, report when terminal")
 ```
 
-3. Log file persists for inspection at any time — you can tail it yourself, grep it, or wait for completion.
-
 ## Forbidden
 
 - `long-cmd 2>&1 | tail -N`
 - `long-cmd | tail -f` (blocks the chat)
-- `Monitor` tool for test/build watching — use CronCreate instead
-- Background bash waits (`Bash` with `run_in_background` + `TaskOutput` polling) — use CronCreate instead
+- A long command with no time limit
+- Making the user wait on a long command in the foreground
+- Claude Code: the `Monitor` tool for test/build watching, and background bash waits (`Bash` with `run_in_background` + `TaskOutput` polling) — use CronCreate instead
 
 ## Scope
 

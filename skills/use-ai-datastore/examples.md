@@ -9,7 +9,7 @@ Use:
   "workflow_id": "FLOW-1234",
   "note_description": "Deployment plan for staging",
   "name": "deployment-plan",
-  "filename_hint": "v1",
+  "extension": "md",
   "labels": ["backend", "release"]
 }
 ```

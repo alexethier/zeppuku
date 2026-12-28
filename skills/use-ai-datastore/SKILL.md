@@ -81,7 +81,7 @@ Required:
 - `note_description`
 - `labels`
 - `name` (short descriptive title; server-cleansed and slugged for filename)
-- optional `filename_hint` (extra filename suffix hint; also cleansed + slugged)
+- optional `extension` (file extension without a required dot, such as `md` or `json`). When omitted, the file has no extension.
 - optional `note_id` (omit to create with system-assigned workflow-scoped incremental ID)
 
 ## Search DSL
