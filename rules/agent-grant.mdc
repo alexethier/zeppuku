@@ -1,0 +1,25 @@
+---
+description: Ask the user for a temporary agent-grant when blocked by file, directory, or Docker permissions
+alwaysApply: true
+---
+
+# Temporary Access via agent-grant
+
+The agent runs as `ai_assistant`. Files under `/Users/aethier` that the agent can't write (often reached through symlinks, e.g. `~/.cursor/mcp.json` → `/Users/aethier/.cursor/mcp.json`) need a temporary grant from the user. The `agent-grantd` service revokes grants at their deadline.
+
+## When a write or Docker access is denied
+
+1. Resolve symlinks (`ls -l`, `realpath`) to find the real target path.
+2. Do NOT work around the permission (no `sudo`, `chmod`, replacing symlinks, or writing elsewhere and copying).
+3. Give the user the exact command to run, using the narrowest scope and a short duration:
+
+| Need | Command |
+|---|---|
+| Write one file | `agent-grant file <real-path> --hours 1 --note "<why>"` |
+| Write a directory tree (e.g. creating new files) | `agent-grant dir <real-dir> --hours 1 --note "<why>"` |
+| Docker socket | `agent-grant docker --hours 1 --note "<why>"` |
+
+Prefer `file` over `dir` unless new files must be created. Creating a file or symlink needs `dir` on its parent directory.
+
+4. Wait for the user to confirm, then retry the operation.
+5. When done, tell the user they can revoke early with `agent-grant revoke <id>` (IDs from `agent-grant status`) or `agent-grant revoke --all`.

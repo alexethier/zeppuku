@@ -281,9 +281,9 @@ _register_in_config() {
     local tmp; tmp="$(mktemp "${TMPDIR:-/tmp}/mcp-config.XXXXXX")"
     local jq_expr
     if [[ "$target" == "cursor" ]]; then
-        jq_expr='.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = {url: $url}'
+        jq_expr='.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = ((.mcpServers[$name] // {}) + {url: $url})'
     else
-        jq_expr='.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = {type: "http", url: $url}'
+        jq_expr='.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = ((.mcpServers[$name] // {}) + {type: "http", url: $url})'
     fi
 
     if ! jq --arg name "$server_name" --arg url "$url" "$jq_expr" \
@@ -349,9 +349,9 @@ fi
 tmp="$(mktemp "${TMPDIR:-/tmp}/mcp-config.XXXXXX")"
 trap '"'"'rm -f "$tmp"'"'"' EXIT
 if [[ "$target" == "cursor" ]]; then
-    jq_expr='"'"'.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = {url: $url}'"'"'
+    jq_expr='"'"'.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = ((.mcpServers[$name] // {}) + {url: $url})'"'"'
 else
-    jq_expr='"'"'.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = {type: "http", url: $url}'"'"'
+    jq_expr='"'"'.mcpServers = (.mcpServers // {}) | .mcpServers[$name] = ((.mcpServers[$name] // {}) + {type: "http", url: $url})'"'"'
 fi
 jq --arg name "$server_name" --arg url "$url" "$jq_expr" "$config_file" > "$tmp"
 # In-place write: keeps inode, mode and ACLs (do not mv a temp file over the config).
@@ -480,6 +480,31 @@ cmd_unregister_mcp() {
     done
 }
 
+# Register every remote (hosted, URL-only) MCP from config/remote_mcps.json
+# ({"<name>": "<url>"}) in BOTH users' Cursor and Claude config files.
+cmd_register_remote_mcps() {
+    local config="$WORKSPACE_DIR/config/remote_mcps.json"
+    [[ -f "$config" ]] || return 0
+
+    if ! command -v jq >/dev/null 2>&1; then
+        err "jq is required to register remote MCPs (brew install jq)"
+        return 1
+    fi
+
+    local name url target_user target
+    while IFS=$'\t' read -r name url; do
+        for target_user in "${MCP_CONFIG_USERS[@]}"; do
+            for target in cursor claude; do
+                if ! _register_in_config_as_user "$target_user" "$name" "$url" "$target"; then
+                    err "failed to register remote $name for $target_user ($target)"
+                    return 1
+                fi
+            done
+        done
+        log "remote mcp: $name -> $url"
+    done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' "$config")
+}
+
 cmd_sync_claude_md() {
     local rules_src="$WORKSPACE_DIR/rules"
     local target="$WORKSPACE_DIR/ai_configs/claude/CLAUDE.md"
@@ -602,6 +627,8 @@ cmd_install() {
     cmd_sync_claude_md
     any=$((any + 1))
 
+    cmd_register_remote_mcps
+
     if [[ $any -eq 0 ]]; then
         log "nothing to install (no agents/, skills/, or rules/ found)"
     fi
@@ -620,7 +647,8 @@ commands:
   status  [name|all]  status of one MCP or all (default: all)
   logs    <name>      tail container logs (single MCP only)
   list                list discovered MCPs and their state
-  install             symlink agents + rules into ~/.cursor/ and skills into ~/.cursor/ + ~/.claude/
+  install             symlink agents + rules into ~/.cursor/ and skills into ~/.cursor/ + ~/.claude/,
+                      and register remote MCPs from config/remote_mcps.json for BOTH users
   register-mcp      <name|all>  add/update entry for BOTH users (aethier + ai_assistant)
                                 in each user's ~/.cursor/mcp.json and ~/.claude.json
                                 (requires jq; MCP must have a port assigned)
